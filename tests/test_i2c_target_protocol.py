@@ -120,6 +120,20 @@ def test_decode_rejects_other_versions_and_short_reads():
     assert P.button_names(P.BTN_PUFF | P.BTN_SIP_HOLD) == ["PUFF", "SIP_HOLD"]
 
 
+def test_bit_order_matches_the_badge_handoff():
+    """claude_tufty_handoff.md section 8 (bunnyfeedingfrenzy, badgeware-port): byte 1 bit 0 = sip,
+    bit 1 = puff. Both ends must agree, so the driver's constants are pinned here too."""
+    assert (P.BTN_SIP, P.BTN_PUFF) == (0x01, 0x02)
+    assert (SipNPuff.SIP, SipNPuff.PUFF) == (P.BTN_SIP, P.BTN_PUFF)
+    assert (SipNPuff.DOUBLE_SIP, SipNPuff.DOUBLE_PUFF, SipNPuff.SIP_HOLD, SipNPuff.PUFF_HOLD) == \
+        (P.BTN_DOUBLE_SIP, P.BTN_DOUBLE_PUFF, P.BTN_SIP_HOLD, P.BTN_PUFF_HOLD)
+    r = P.TargetReport(); r.note_event("sip")
+    assert r.encode()[2] == 0x01
+    r = P.TargetReport(); r.note_event("puff")
+    assert r.encode()[2] == 0x02
+    assert SipNPuff.names(0x3F) == [n for n, _ in P.BTN_NAMES]
+
+
 # ---- the badge driver against the Pico's report -----------------------------------------------
 
 def test_badge_driver_reads_the_report_and_clears_latched_presses():

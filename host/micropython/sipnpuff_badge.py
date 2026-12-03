@@ -10,7 +10,7 @@
         if r is None:                  # absent, dead, or frozen: use the badge's own buttons
             ...
         else:
-            if r["pressed"] & SipNPuff.PUFF:  fire()
+            if r["pressed"] & SipNPuff.SIP:   fire()      # or PUFF: bit 0 = sip, bit 1 = puff
             x, y = r["x"], r["y"]      # signed, full scale = full range; scale to the screen here
         sleep_ms(15)
 
@@ -31,8 +31,8 @@ class SipNPuff:
     VERSION = 1
     LEN = 8
 
-    # button bits, same in "held" and "pressed"
-    PUFF, SIP, DOUBLE_PUFF, DOUBLE_SIP, PUFF_HOLD, SIP_HOLD = 0x01, 0x02, 0x04, 0x08, 0x10, 0x20
+    # button bits, same in "held" and "pressed": sip on even bits, puff on odd (handoff: bit 0 sip, bit 1 puff)
+    SIP, PUFF, DOUBLE_SIP, DOUBLE_PUFF, SIP_HOLD, PUFF_HOLD = 0x01, 0x02, 0x04, 0x08, 0x10, 0x20
     # flag bits
     XY_VALID, FAULT, RELATIVE, PRESSURE_OK = 0x01, 0x02, 0x04, 0x08
     # optional commands (writeto)
@@ -111,8 +111,8 @@ class SipNPuff:
     @staticmethod
     def names(mask):
         out = []
-        for name, bit in (("PUFF", 0x01), ("SIP", 0x02), ("DOUBLE_PUFF", 0x04),
-                          ("DOUBLE_SIP", 0x08), ("PUFF_HOLD", 0x10), ("SIP_HOLD", 0x20)):
+        for name, bit in (("SIP", 0x01), ("PUFF", 0x02), ("DOUBLE_SIP", 0x04),
+                          ("DOUBLE_PUFF", 0x08), ("SIP_HOLD", 0x10), ("PUFF_HOLD", 0x20)):
             if mask & bit:
                 out.append(name)
         return out

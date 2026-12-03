@@ -47,8 +47,8 @@ verbose = true
 #              3.3 V wire when this device has its own supply). The
 #              contest badge polls ONE 8-byte report at 50-100 Hz:
 #             - buttons held + buttons pressed since the last read
-#               (latched): PUFF, SIP, DOUBLE_PUFF, DOUBLE_SIP,
-#               PUFF_HOLD, SIP_HOLD -- a short breath between polls
+#               (latched): bit 0 SIP, 1 PUFF, 2 DOUBLE_SIP,
+#               3 DOUBLE_PUFF, 4 SIP_HOLD, 5 PUFF_HOLD -- a short breath between polls
 #               is never lost
 #             - X/Y from the IMU: absolute yaw/pitch over
 #               +-i2c_target_xy_range_deg (full scale = full range),

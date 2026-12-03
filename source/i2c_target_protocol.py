@@ -26,12 +26,16 @@ byte   content
 
 Buttons (same bit in byte 1 and byte 2):
 
-  bit 0  PUFF        held: breath is a puff right now   pressed: a short puff ended
-  bit 1  SIP         held: breath is a sip right now    pressed: a short sip ended
-  bit 2  DOUBLE_PUFF pressed only
-  bit 3  DOUBLE_SIP  pressed only
-  bit 4  PUFF_HOLD   held: puff sustained past hold_to_repeat  pressed: one repeat tick
-  bit 5  SIP_HOLD    held: sip sustained past hold_to_repeat   pressed: one repeat tick
+  bit 0  SIP         held: breath is a sip right now    pressed: a short sip ended
+  bit 1  PUFF        held: breath is a puff right now   pressed: a short puff ended
+  bit 2  DOUBLE_SIP  pressed only
+  bit 3  DOUBLE_PUFF pressed only
+  bit 4  SIP_HOLD    held: sip sustained past hold_to_repeat   pressed: one repeat tick
+  bit 5  PUFF_HOLD   held: puff sustained past hold_to_repeat  pressed: one repeat tick
+
+Bits 0 and 1 match the badge-side handoff (bunnyfeedingfrenzy branch
+badgeware-port, claude_tufty_handoff.md section 8: bit 0 = sip, bit 1 = puff);
+the extra bits keep the same sip-even / puff-odd order.
 
 Writes are OPTIONAL for the badge (it may never write): a single byte
 ``CMD_RECENTER`` (b"R") re-zeroes the pointing on the current pose,
@@ -56,16 +60,17 @@ DEFAULT_ADDRESS = 0x42
 REPORT_LEN      = 8
 
 # Button bits (bytes 1 and 2)
-BTN_PUFF        = 0x01
-BTN_SIP         = 0x02
-BTN_DOUBLE_PUFF = 0x04
-BTN_DOUBLE_SIP  = 0x08
-BTN_PUFF_HOLD   = 0x10
-BTN_SIP_HOLD    = 0x20
+# Sip on the even bits, puff on the odd ones (badge handoff: bit 0 sip, bit 1 puff)
+BTN_SIP         = 0x01
+BTN_PUFF        = 0x02
+BTN_DOUBLE_SIP  = 0x04
+BTN_DOUBLE_PUFF = 0x08
+BTN_SIP_HOLD    = 0x10
+BTN_PUFF_HOLD   = 0x20
 
-BTN_NAMES = (("PUFF", BTN_PUFF), ("SIP", BTN_SIP), ("DOUBLE_PUFF", BTN_DOUBLE_PUFF),
-             ("DOUBLE_SIP", BTN_DOUBLE_SIP), ("PUFF_HOLD", BTN_PUFF_HOLD),
-             ("SIP_HOLD", BTN_SIP_HOLD))
+BTN_NAMES = (("SIP", BTN_SIP), ("PUFF", BTN_PUFF), ("DOUBLE_SIP", BTN_DOUBLE_SIP),
+             ("DOUBLE_PUFF", BTN_DOUBLE_PUFF), ("SIP_HOLD", BTN_SIP_HOLD),
+             ("PUFF_HOLD", BTN_PUFF_HOLD))
 
 # Flags (byte 7)
 FLAG_XY_VALID    = 0x01   # X/Y come from a live IMU sample with a known zero pose

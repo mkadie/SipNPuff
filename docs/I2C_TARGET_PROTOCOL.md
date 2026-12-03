@@ -50,12 +50,16 @@ Buttons (same bit in byte 1 and byte 2):
 
 | bit | name | held (byte 1) | pressed (byte 2) |
 |---|---|---|---|
-| 0 | PUFF | the breath is a puff right now | a short puff ended |
-| 1 | SIP | the breath is a sip right now | a short sip ended |
-| 2 | DOUBLE_PUFF | — | two quick puffs |
-| 3 | DOUBLE_SIP | — | two quick sips |
-| 4 | PUFF_HOLD | puff sustained past `hold_to_repeat_s` | one repeat tick (rate ∝ pressure, `repeat_*`) |
-| 5 | SIP_HOLD | sip sustained past `hold_to_repeat_s` | one repeat tick |
+| 0 | SIP | the breath is a sip right now | a short sip ended |
+| 1 | PUFF | the breath is a puff right now | a short puff ended |
+| 2 | DOUBLE_SIP | — | two quick sips |
+| 3 | DOUBLE_PUFF | — | two quick puffs |
+| 4 | SIP_HOLD | sip sustained past `hold_to_repeat_s` | one repeat tick (rate ∝ pressure, `repeat_*`) |
+| 5 | PUFF_HOLD | puff sustained past `hold_to_repeat_s` | one repeat tick |
+
+Bits 0 and 1 are fixed by the badge-side handoff (`claude_tufty_handoff.md` §8 on the
+bunnyfeedingfrenzy `badgeware-port` branch: bit 0 = sip, bit 1 = puff); the rest keep the
+same sip-even / puff-odd order.
 
 **Latched presses** mean a quick sip or puff between polls is never lost. The **rolling
 counter** lets the badge spot a frozen device (hung loop, same byte 0 forever) and fall back
@@ -130,4 +134,4 @@ firmware runs normally.
 
 **Not yet run on hardware** (2026-12-02): neither the Pico nor the badge was on the bench.
 First check: an 8-byte `readfrom(0x42)` from the badge whose byte 0 reads `0x1N` with `N`
-changing every read; then puff and watch bit 0 of byte 2 appear once.
+changing every read; then sip and watch bit 0 of byte 2 appear once (puff: bit 1).
