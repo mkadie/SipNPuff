@@ -1,0 +1,118 @@
+"""Badge-side driver for the T-Rex Sip-N-Puff I2C target. MicroPython, one file, no imports.
+
+    from machine import I2C, Pin
+    from sipnpuff_badge import SipNPuff
+
+    i2c = I2C(0, scl=Pin(5), sda=Pin(4), freq=100_000, timeout=50_000)   # timeout in us: the Pico clock-stretches
+    snp = SipNPuff(i2c)                                                  # 0x42; scan first with everything attached
+    while True:
+        r = snp.poll()                 # call at 50-100 Hz
+        if r is None:                  # absent, dead, or frozen: use the badge's own buttons
+            ...
+        else:
+            if r["pressed"] & SipNPuff.PUFF:  fire()
+            x, y = r["x"], r["y"]      # signed, full scale = full range; scale to the screen here
+        sleep_ms(15)
+
+Report (8 bytes, see source/i2c_target_protocol.py in the SipNPuff repo):
+  0 version<<4 | counter   1 held bits   2 pressed-since-last-read bits (latched, cleared by this read)
+  3-4 X int16 LE   5-6 Y int16 LE   7 flags (bit0 X/Y valid, bit1 fault, bit2 X/Y are deltas)
+
+A poll that raises OSError (NACK, timeout, bus stuck) returns None and counts an error; a counter that
+does not change for ``stale_polls`` polls also returns None (the Pico is frozen). ``alive`` says which.
+The Sip-N-Puff may be unpowered on the bus: keep the I2C timeout short and never block on it.
+"""
+
+__version__ = "1.0"
+
+
+class SipNPuff:
+    ADDR = 0x42
+    VERSION = 1
+    LEN = 8
+
+    # button bits, same in "held" and "pressed"
+    PUFF, SIP, DOUBLE_PUFF, DOUBLE_SIP, PUFF_HOLD, SIP_HOLD = 0x01, 0x02, 0x04, 0x08, 0x10, 0x20
+    # flag bits
+    XY_VALID, FAULT, RELATIVE, PRESSURE_OK = 0x01, 0x02, 0x04, 0x08
+    # optional commands (writeto)
+    CMD_RECENTER, CMD_REZERO, CMD_CLEAR = b"R", b"Z", b"C"
+
+    def __init__(self, i2c, addr=ADDR, stale_polls=25):
+        self.i2c = i2c
+        self.addr = addr
+        self.stale_polls = stale_polls
+        self.buf = bytearray(self.LEN)
+        self.alive = False          # last poll answered with a moving counter
+        self.errors = 0             # bus errors since start
+        self.bad = 0                # answers with the wrong protocol version
+        self.frozen = 0             # polls with an unchanged counter, consecutive
+        self.polls = 0
+        self._last_counter = None
+
+    def poll(self):
+        """Read one report. Returns a dict, or None if the device is absent / dead / frozen."""
+        self.polls += 1
+        try:
+            self.i2c.readfrom_into(self.addr, self.buf)
+        except OSError:
+            self.errors += 1
+            self.alive = False
+            self._last_counter = None
+            return None
+        b = self.buf
+        if (b[0] >> 4) != self.VERSION:
+            self.bad += 1
+            self.alive = False
+            return None
+        counter = b[0] & 0x0F
+        if counter == self._last_counter:
+            self.frozen += 1
+            if self.frozen >= self.stale_polls:
+                self.alive = False
+                return None
+        else:
+            self.frozen = 0
+        self._last_counter = counter
+        self.alive = True
+        x = b[3] | (b[4] << 8)
+        y = b[5] | (b[6] << 8)
+        return {
+            "counter": counter,
+            "held": b[1],
+            "pressed": b[2],
+            "x": x - 0x10000 if x & 0x8000 else x,
+            "y": y - 0x10000 if y & 0x8000 else y,
+            "flags": b[7],
+            "xy_valid": bool(b[7] & self.XY_VALID),
+            "fault": bool(b[7] & self.FAULT),
+            "relative": bool(b[7] & self.RELATIVE),
+        }
+
+    def _cmd(self, c):
+        try:
+            self.i2c.writeto(self.addr, c)
+            return True
+        except OSError:
+            self.errors += 1
+            return False
+
+    def recenter(self):
+        """Pointing zero = the user's current pose (e.g. on a long puff + sip)."""
+        return self._cmd(self.CMD_RECENTER)
+
+    def rezero_pressure(self):
+        return self._cmd(self.CMD_REZERO)
+
+    def clear(self):
+        """Drop latched presses (e.g. when the game leaves a menu)."""
+        return self._cmd(self.CMD_CLEAR)
+
+    @staticmethod
+    def names(mask):
+        out = []
+        for name, bit in (("PUFF", 0x01), ("SIP", 0x02), ("DOUBLE_PUFF", 0x04),
+                          ("DOUBLE_SIP", 0x08), ("PUFF_HOLD", 0x10), ("SIP_HOLD", 0x20)):
+            if mask & bit:
+                out.append(name)
+        return out

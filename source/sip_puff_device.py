@@ -38,6 +38,8 @@ from lps28_sensor import LPS28Sensor
 from imu_bno08x import BNO08xSensor, Pointing
 from imu_bno055 import BNO055Sensor
 from mouse_output import MouseOutput
+from i2c_target_output import I2CTargetOutput
+from i2c_target_protocol import CMD_RECENTER, CMD_REZERO, CMD_CLEAR
 
 
 class SipPuffDevice:
@@ -103,17 +105,32 @@ class SipPuffDevice:
             "sip_on":     self._config["sip_on_kpa"]  / sip_scale_cfg,
             "full_scale": self._config["repeat_full_scale_kpa"],
         }, i2c=self._i2c)
-        self._encoder    = EncoderEmulator(self._config)
-        self._xac        = XacOutput(self._config)
-
         # Output mode: drives both the dispatch table for breath
-        # events and whether a HID mouse is brought up at boot.
+        # events and which output hardware is brought up at boot.
+        #   encoder    — GPIO quadrature + buttons on GP18-21, XAC optos
+        #   mouse      — USB HID mouse driven by the IMU
+        #   i2c_target — GP18/GP19 become an I2C target (slave) port that
+        #                the badge polls for one 8-byte report: breath
+        #                buttons (held + latched) and IMU X/Y
+        #                (i2c_target_output.py / i2c_target_protocol.py)
         self._output_mode = str(
             self._config.get("output_mode", "encoder")).strip().lower()
-        if self._output_mode not in ("encoder", "mouse"):
+        if self._output_mode not in ("encoder", "mouse", "i2c_target"):
             print("Output: unknown output_mode '{}', defaulting to 'encoder'"
                   .format(self._output_mode))
             self._output_mode = "encoder"
+        # The encoder emulator claims GP18/GP19 as outputs. In i2c_target
+        # mode those two pins ARE the I2C port, so it is not built at all.
+        self._i2c_target = None
+        if self._output_mode == "i2c_target":
+            self._i2c_target = I2CTargetOutput(self._config)
+            self._encoder = None
+        else:
+            self._encoder = EncoderEmulator(self._config)
+        self._xac        = XacOutput(self._config)
+        # XAC opto pulses sleep for xac_pulse_s each; in i2c_target mode
+        # they are off unless asked for, so the bus is never kept waiting.
+        self._i2c_xac = bool(self._config.get("i2c_target_xac_pulses", False))
         self._mouse = MouseOutput(verbose=self._verbose) \
             if self._output_mode == "mouse" else None
         # Pull motion-rate gating threshold from config.
@@ -267,6 +284,8 @@ class SipPuffDevice:
             self._xac.all_release()
             if self._mouse is not None and self._mouse.available:
                 self._mouse.release_all()
+            if self._i2c_target is not None:
+                self._i2c_target.deinit()
 
     # --- Run modes -----------------------------------------------
 
@@ -402,6 +421,13 @@ class SipPuffDevice:
                         abs(rdy) >= self._mouse_motion_min:
                     self._mouse.move(rdx, rdy)
 
+            # In i2c_target mode the badge reads the pose (or the same
+            # deltas), the breath buttons and the flags out of the report.
+            if self._i2c_target is not None:
+                self._feed_i2c_target(
+                    pointing, classifier_p,
+                    self._sensor.available or use_lps_sip or use_lps_puff)
+
             # MPX bars show MPX gauge, LPS bars show LPS gauge — each
             # row tracks the actual sensor reading on that hardware
             # channel, not the fused classifier input.
@@ -416,7 +442,42 @@ class SipPuffDevice:
                 peak_pos = 0.0
                 peak_neg = 0.0
 
-            time.sleep(self._poll_period)
+            # The I2C target clock-stretches until a request is answered,
+            # so the idle time is spent answering the bus, not sleeping.
+            if self._i2c_target is not None:
+                self._i2c_target.service(self._poll_period)
+            else:
+                time.sleep(self._poll_period)
+
+    def _feed_i2c_target(self, pointing, classifier_p, pressure_ok):
+        """Push this tick's pointing, breath state and flags into the badge
+        report, act on commands the badge wrote, answer the bus."""
+        tgt = self._i2c_target
+        snap, ptr = pointing
+        if ptr is not None:
+            rdx, rdy, abs_yaw, abs_pitch = ptr
+            tgt.add_motion(rdx, rdy)
+            tgt.set_pose(abs_yaw, abs_pitch, valid=True)
+        imu_expected = bool(self._imus)
+        tgt.set_flags(imu_ok=(snap is not None),
+                      pressure_ok=bool(pressure_ok),
+                      classifier_state=self._classifier.state,
+                      # FAULT: nothing feeds the classifier, or an IMU that
+                      # was configured and found at boot stopped answering.
+                      fault=(not pressure_ok) or (imu_expected and snap is None))
+        for cmd in tgt.pop_commands():
+            if cmd == CMD_RECENTER:
+                self._pointing.recenter_next()
+                print("I2CTarget: badge asked to recenter pointing")
+            elif cmd == CMD_REZERO:
+                if self._lps28 is not None and self._lps28.available:
+                    self._lps28.recenter_now()
+                if self._sensor.available:
+                    self._sensor.calibrate_baseline()
+                print("I2CTarget: badge asked to rezero pressure")
+            elif cmd == CMD_CLEAR:
+                pass                        # applied inside the report
+        tgt.service()
 
     def _update_pointing(self):
         """Pull a fresh sample from imu_1 and update the Pointing helper.
@@ -562,7 +623,38 @@ class SipPuffDevice:
         if self._output_mode == "mouse":
             self._dispatch_mouse(event)
             return
+        if self._output_mode == "i2c_target":
+            self._dispatch_i2c(event)
+            return
         self._dispatch_encoder(event)
+
+    # Display flash per breath event, shared by the i2c_target dispatcher.
+    _I2C_FLASH = {
+        "puff": "puff_click", "double_puff": "puff_click", "puff_repeat": "up",
+        "sip": "sip_click", "double_sip": "sip_click", "sip_repeat": "down",
+    }
+
+    def _dispatch_i2c(self, event):
+        """i2c_target mode: latch this breath event's button bit in the
+        badge report (cleared when the badge's next read completes). XAC
+        optos only if i2c_target_xac_pulses = true."""
+        if self._i2c_target is None:
+            return
+        queued = self._i2c_target.emit_breath(event)
+        if self._i2c_xac:
+            if event in ("puff", "puff_repeat"):
+                self._xac.pulse_puff()
+            elif event == "double_puff":
+                self._xac.pulse_puff_double()
+            elif event in ("sip", "sip_repeat"):
+                self._xac.pulse_sip()
+            elif event == "double_sip":
+                self._xac.pulse_sip_double()
+        flash = self._I2C_FLASH.get(event)
+        if flash is None:
+            print("SipPuff: unknown event '{}'".format(event))
+        elif queued:
+            self._display.flash(flash)
 
     def _dispatch_encoder(self, event):
         if event == "puff":

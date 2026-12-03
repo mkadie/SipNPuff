@@ -58,6 +58,23 @@ VARIANTS = {
         "encoder_button_active_low": True,
         "encoder_button_press_s": 0.05,
 
+        # --- I2C target output (output_mode = i2c_target) ---
+        # GP18 / GP19 double as RP2040 I2C1 SDA / SCL: the same two
+        # header pins that carry encoder A / B become an I2C target
+        # (slave) port the contest badge polls for one 8-byte report
+        # (breath buttons + IMU X/Y). See i2c_target_protocol.py.
+        "i2c_target_sda_pin": "GP18",
+        "i2c_target_scl_pin": "GP19",
+        "i2c_target_address": 0x42,
+        # X/Y in the report: "absolute" = yaw/pitch over +-xy_range_deg
+        # (full scale = full range, the badge scales to its screen);
+        # "relative" = mouse-style dx/dy since the badge's last read.
+        "i2c_target_xy_mode": "absolute",
+        "i2c_target_xy_range_deg": 30.0,
+        # Fire the XAC optos alongside the I2C report (each pulse sleeps
+        # xac_pulse_s, which holds the bus; off by default).
+        "i2c_target_xac_pulses": False,
+
         # --- Xbox Adaptive Controller dry-contact outputs ---
         # Two independent PC817 optocouplers — one per breath direction.
         # Each Pico GPIO drives the opto's anode through a 220 Ω resistor.
@@ -453,6 +470,14 @@ _USER_OVERRIDABLE = (
     # short-puff and short-sip pulse the same encoder button pin.
     # Useful when the host has only one "select" input.
     "map_both_clicks_to_encoder_button",
+    # I2C target output (output_mode = i2c_target): pins, address, how
+    # X/Y are reported, XAC side channel.
+    "i2c_target_sda_pin",
+    "i2c_target_scl_pin",
+    "i2c_target_address",
+    "i2c_target_xy_mode",
+    "i2c_target_xy_range_deg",
+    "i2c_target_xac_pulses",
 )
 
 

@@ -41,7 +41,27 @@ verbose = true
 #           Requires CircuitPython's default HID composite (mouse +
 #           keyboard + consumer-control) — no boot.py changes needed.
 #
-# Event semantics in BOTH modes:
+# i2c_target : GP18 / GP19 become an I2C TARGET (slave) port
+#              (RP2040 I2C1: GP18 = SDA, GP19 = SCL, 3.3 V logic; the
+#              badge supplies the pull-ups; GND + SDA + SCL only, no
+#              3.3 V wire when this device has its own supply). The
+#              contest badge polls ONE 8-byte report at 50-100 Hz:
+#             - buttons held + buttons pressed since the last read
+#               (latched): PUFF, SIP, DOUBLE_PUFF, DOUBLE_SIP,
+#               PUFF_HOLD, SIP_HOLD -- a short breath between polls
+#               is never lost
+#             - X/Y from the IMU: absolute yaw/pitch over
+#               +-i2c_target_xy_range_deg (full scale = full range),
+#               or dx/dy since the last read (i2c_target_xy_mode)
+#             - flags (X/Y valid, fault) and a rolling counter so the
+#               badge can tell a frozen device from a quiet one
+#           Format: source/i2c_target_protocol.py and
+#           docs/I2C_TARGET_PROTOCOL.md; badge driver:
+#           host/micropython/sipnpuff_badge.py. The encoder outputs
+#           are not driven in this mode (same pins); XAC optos only
+#           if i2c_target_xac_pulses = true.
+#
+# Event semantics in ALL modes:
 #   short = breath ends within hold_to_repeat_s (default 0.4s)
 #   held  = breath sustained past hold_to_repeat_s (emits *_repeat)
 #   double = two breaths within double_*_window_s
@@ -53,6 +73,27 @@ output_mode = encoder
 mouse_motion_min_per_tick = 1
 # Scroll-wheel amount per puff_repeat / sip_repeat tick.
 mouse_scroll_per_repeat = 1
+
+# =====================================================================
+# I2C TARGET (output_mode = i2c_target)
+# =====================================================================
+# 7-bit address the badge polls. The badge's clock chip shares the bus:
+# scan with everything attached before changing this.
+i2c_target_address = 0x42
+# Pins (RP2040 I2C1 pair). GP18/GP19 are the ENC_A/ENC_B header pins.
+i2c_target_sda_pin = GP18
+i2c_target_scl_pin = GP19
+# X/Y in the report.
+#   absolute (default): X = yaw, Y = pitch, re-centred, with
+#                       +-i2c_target_xy_range_deg mapping to full scale
+#                       (+-32767). The badge scales to its screen.
+#   relative          : X/Y = mouse-style dx/dy accumulated since the
+#                       badge's last read (flag bit 2 set).
+i2c_target_xy_mode      = absolute
+i2c_target_xy_range_deg = 30
+# Also fire the XAC optos with each breath event (each pulse holds the
+# loop for xac_pulse_s, so leave off unless an XAC is attached).
+i2c_target_xac_pulses = false
 
 # Heartbeat: how often the live status line is printed to USB-CDC.
 # Dropped to 2.0 s while bringing up the LPS28 plumbing so the

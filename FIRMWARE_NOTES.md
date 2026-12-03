@@ -339,13 +339,45 @@ long monitors.
 
 ---
 
+## 7b. I2C target output — `output_mode = i2c_target` (2026-12-02)
+
+For the contest badge (a MicroPython I2C controller): the Pico becomes an
+**I2C target** at 0x42 on **GP18 (SDA) / GP19 (SCL)** — the encoder A / B
+header pins, which are also RP2040 I2C1 — and the badge polls **one fixed
+8-byte report** at 50–100 Hz, no registers: version + rolling counter,
+buttons **held**, buttons **pressed since the last read** (latched, so a
+quick sip between polls is never lost), **X / Y** signed 16-bit (absolute
+yaw / pitch over ±`i2c_target_xy_range_deg`, or dx / dy since the last read
+in `relative` mode), flags (X/Y valid, fault). Buttons: PUFF, SIP,
+DOUBLE_PUFF, DOUBLE_SIP, PUFF_HOLD, SIP_HOLD. Optional single-byte writes
+from the badge: `R` recenter pointing, `Z` rezero pressure, `C` clear.
+
+Protocol and wiring: `docs/I2C_TARGET_PROTOCOL.md`. Report logic is pure
+Python (`i2c_target_protocol.py`, tested on the desktop with
+`python3 -m pytest tests -q`, including the badge driver against it);
+`i2c_target_output.py` is the `i2ctarget` glue;
+`host/micropython/sipnpuff_badge.py` is the badge's driver (timeout,
+frozen-counter detection, falls back cleanly when we are unpowered). In this
+mode the encoder emulator is not instantiated (pin conflict), the main
+loop's idle `time.sleep` becomes `service()` on the bus, and the XAC optos
+only fire with `i2c_target_xac_pulses = true`.
+
+**Not yet verified on hardware** (2026-12-02): written against the
+CircuitPython `i2ctarget` API with the Pico not on the bench. First test:
+an 8-byte `readfrom` at 0x42 whose byte 0 reads 0x1N with N changing per read.
+
+---
+
 ## 8. Config-key reference (selected)
 
 Whitelist lives in `hardware_config._USER_OVERRIDABLE`. New keys
 added during this work, grouped:
 
 ### Mode + I/O
-- `output_mode = encoder | mouse`
+- `output_mode = encoder | mouse | i2c_target`
+- `i2c_target_address` (0x42), `i2c_target_sda_pin` / `i2c_target_scl_pin` (GP18 / GP19),
+  `i2c_target_xy_mode = absolute | relative`, `i2c_target_xy_range_deg` (30),
+  `i2c_target_xac_pulses` (false) — see `docs/I2C_TARGET_PROTOCOL.md` (added 2026-12-02)
 - `mouse_motion_min_per_tick`, `mouse_scroll_per_repeat`
 
 ### Sensor source
@@ -423,6 +455,7 @@ cp    $BUNDLE/lib/adafruit_bno055.mpy $DEST/lib/
 for f in hardware_config.py pressure_sensor.py breath_classifier.py \
          encoder_emulator.py xac_output.py display_manager.py \
          lps28_sensor.py imu_bno08x.py imu_bno055.py mouse_output.py \
+         i2c_target_protocol.py i2c_target_output.py \
          mini_st7735.py diagnostic.py sip_puff_device.py; do
     cp "$SRC/$f" "$DEST/$f"
 done

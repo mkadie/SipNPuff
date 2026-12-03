@@ -171,6 +171,11 @@ class Pointing:
         self._zero_yaw = yaw
         self._zero_pitch = pitch
 
+    def recenter_next(self):
+        """Re-zero on the next ``update()`` -- for callers that do not
+        hold the current pose (the I2C target's recenter command)."""
+        self._zero_yaw = None
+
     @staticmethod
     def _curve(dps, expo, gain, dt):
         """Apply acceleration curve: sign * |dps|^expo * gain * dt."""
