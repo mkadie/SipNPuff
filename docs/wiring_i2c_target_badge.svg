@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 720" width="1100" height="720" font-family="DejaVu Sans, Arial, sans-serif">
-  <rect width="1100" height="720" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 750" width="1100" height="750" font-family="DejaVu Sans, Arial, sans-serif">
+  <rect width="1100" height="750" fill="#ffffff"/>
   <text x="550" y="40" text-anchor="middle" font-size="24" font-weight="bold" fill="#222">Sip-N-Puff EXTERNAL_IO → Tufty 2350 Qw/ST (I2C target at 0x42)</text>
   <text x="550" y="66" text-anchor="middle" font-size="15" fill="#555">output_mode = i2c_target · GP18 = SDA, GP19 = SCL (RP2350 I2C1) · only 3 wires</text>
 
@@ -87,5 +87,6 @@
     <text x="40" y="654">• Pull-ups on the badge only (none on the Pico). Keep the leads short; 100 kHz.</text>
     <text x="40" y="676">• Badge: <tspan font-family="DejaVu Sans Mono, monospace">import badgeware</tspan>, then scan I2C0 — expect 0x42 alongside 0x6A, 0x23, 0x76, 0x51.</text>
     <text x="40" y="698">• The game prints <tspan font-family="DejaVu Sans Mono, monospace">[bff] cap found at 0x42</tspan>; sip or puff = throw, double puff = pause.</text>
+    <text x="40" y="730" fill="#1f5fd6"><tspan font-weight="bold">Next hardware version:</tspan> a second Qw/ST (Qwiic) connector for this link, and maybe the two pressure sensors split off.</text>
   </g>
 </svg>

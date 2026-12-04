@@ -420,6 +420,14 @@ The project demonstrates how maker culture can contribute meaningfully to access
 
 Taking inspiration from other sip and puff open source projects we will attempt to integrate mouse functionality after Maker Faire as time and schedule permit. The mouse feature is a software extension and should be comparatively easy.
 
+### Next hardware version
+
+- A **second Qw/ST (Qwiic) connector**, for the I2C target port (`output_mode = i2c_target`, the
+  Tufty badge link). Today that link borrows IO header pins 2/3/7 — see
+  [`docs/wiring_i2c_target_badge.png`](docs/wiring_i2c_target_badge.png) and
+  [issue #1](https://github.com/mkadie/SipNPuff/issues/1).
+- Possibly **split off the two pressure sensors** from the main board.
+
 ### Head-Tracking via IMU (Phase 2 — Post-Maker-Faire)
 
 The longer-term plan is to add **head-movement-based cursor control** using an IMU sensor, combining it with sip/puff for mouse clicks. This approach was validated in a peer-reviewed 2025 study ([S1] in the Reference doc) and is well-suited to users with high-level spinal cord injury or other conditions where oral motor control is limited.

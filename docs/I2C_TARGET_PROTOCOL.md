@@ -40,6 +40,11 @@ Pico's own sensor bus and pin 6 (3V3) stays open (source: `wiring_i2c_target_bad
 * The Pico's own sensor bus (LPS28, BNO08x, OLED on GP4 / GP5) is a different bus; the
   Pico stays the controller there.
 
+**Next hardware version:** a second Qw/ST (Qwiic) connector will be added, so the I2C target
+port gets its own 4-pin JST-SH socket instead of borrowing IO pins 2/3/7 (see
+[issue #1](https://github.com/mkadie/SipNPuff/issues/1)). The two pressure sensors may also be
+split off the main board.
+
 ## The report (8 bytes, polled at 50–100 Hz)
 
 | byte | content |
