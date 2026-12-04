@@ -16,6 +16,11 @@ GP18 / GP19 are the two header pins that carried encoder A / B. They are also th
 **I2C1 SDA / SCL**, so the same two header positions become the I2C port. Nothing on the
 board changes.
 
+![Wiring: IO pin 2 (GP18) to badge SDA, pin 3 (GP19) to SCL, pin 7 to GND; 3V3 not connected](wiring_i2c_target_badge.png)
+
+On the board's 7-pin IO header that is **pin 2 → SDA, pin 3 → SCL, pin 7 → GND**; pins 4/5 are the
+Pico's own sensor bus and pin 6 (3V3) stays open (source: `wiring_i2c_target_badge.svg`).
+
 | Sip-N-Puff (Pico) | Signal | Badge |
 |---|---|---|
 | GP18 (pin 24) | **SDA** | badge SDA |
