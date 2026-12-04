@@ -420,6 +420,14 @@ The project demonstrates how maker culture can contribute meaningfully to access
 
 Taking inspiration from other sip and puff open source projects we will attempt to integrate mouse functionality after Maker Faire as time and schedule permit. The mouse feature is a software extension and should be comparatively easy.
 
+### Standards
+
+The Sip-N-Puff is one of the first devices built against the
+**[Standards For Assistive Devices](https://github.com/mkadie/Standards-For-Assistive-Devices)**
+(open communication standards for assistive input: USB HID, 3.5 mm switch jacks, and the
+Open Input Report over I2C). Where it complies and what is left:
+[docs/STANDARDS.md](docs/STANDARDS.md).
+
 ### Next hardware version
 
 - A **second Qw/ST (Qwiic) connector**, for the I2C target port (`output_mode = i2c_target`, the
