@@ -18,7 +18,7 @@ updated whenever either side changes.
 | USB | USB HID keyboard | described in the README; not built yet | planned |
 | Switch | 3.5 mm switch jack (Xbox Adaptive Controller and any AT switch interface) | two PC817 opto outputs, one per breath direction (`xac_*` settings); a dry contact with no electrical link to the host | works (encoder mode; optional in I2C mode) |
 | I2C | **Open Input Report (OIR)**, draft 0.1 | `output_mode = i2c_target`: the version-1 report (`docs/I2C_TARGET_PROTOCOL.md`) | works on the Tufty badge; **not yet OIR version 2** |
-| — | rotary-encoder emulation | `output_mode = encoder`, for the T-Rex talker | device-specific, outside the standards |
+| — | rotary-encoder emulation | `output_mode = encoder`, for AAC devices that take a rotary encoder | device-specific, outside the standards |
 
 ## Against OIR draft 0.1
 
