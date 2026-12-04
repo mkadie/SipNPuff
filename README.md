@@ -423,7 +423,7 @@ Taking inspiration from other sip and puff open source projects we will attempt 
 ### Standards
 
 The Sip-N-Puff is one of the first devices built against the
-**[Standards For Assistive Devices](https://github.com/mkadie/Standards-For-Assistive-Devices)**
+**[Open Input Electronic Signaling Standards](https://github.com/mkadie/Standards-For-Assistive-Devices)**
 (open communication standards for assistive input: USB HID, 3.5 mm switch jacks, and the
 Open Input Report over I2C). Where it complies and what is left:
 [docs/STANDARDS.md](docs/STANDARDS.md).

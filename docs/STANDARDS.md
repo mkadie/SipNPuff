@@ -1,7 +1,7 @@
-# Sip-N-Puff and the Standards For Assistive Devices
+# Sip-N-Puff and the Open Input Electronic Signaling Standards
 
 The Sip-N-Puff is one of the first devices built against
-**[Standards For Assistive Devices](https://github.com/mkadie/Standards-For-Assistive-Devices)**.
+**[Open Input Electronic Signaling Standards](https://github.com/mkadie/Standards-For-Assistive-Devices)**.
 That project defines open, small communication standards so that assistive input
 devices work with the things people want to control, with the least integration work.
 *(The standards repository is a private draft for now. The link works once it is made

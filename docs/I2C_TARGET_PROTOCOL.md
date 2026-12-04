@@ -5,7 +5,7 @@ as a **target (slave)** and the badge, a MicroPython I2C controller, polls **one
 8-byte report**. No registers to manage. Any other controller can do the same.
 
 This is report **version 1**. The device-neutral successor is the **Open Input Report**
-(OIR) in [Standards For Assistive Devices](https://github.com/mkadie/Standards-For-Assistive-Devices).
+(OIR) in the [Open Input Electronic Signaling Standards](https://github.com/mkadie/Standards-For-Assistive-Devices).
 How this report maps onto it, and what is left to comply: [STANDARDS.md](STANDARDS.md).
 
 The authoritative description is the docstring of
