@@ -33,7 +33,7 @@ updated whenever either side changes.
 | §7 typed keys | not applicable (no text entry) | — |
 | §8 commands `R`, `C`, `Z` | yes | add `I` and the info block (name `SNPUFF`) |
 | §3 power: a self-powered device never drives 3V3 | yes: 3V3 is left open; the badge-powered variant is PCB issue #1 | — |
-| §3 address 0x42 | yes (configurable) | follows the decision on the default address |
+| §3 address (proposed block 0x64–0x67, default 0x64; shown at power-up; settable by command) | partly: 0x42, configurable in settings; not shown at power-up; no `A` command | move to 0x64 together with report version 2; blink the address at power-up; add the `A` command ([I2C-ADDRESSES.md](https://github.com/mkadie/Standards-For-Assistive-Devices/blob/main/standards/I2C-ADDRESSES.md)) |
 | §3 own Qwiic connector | no: it borrows IO header pins 2, 3 and 7 | second Qw/ST connector, next hardware version (issue #1) |
 
 ### Proposed default mapping for report version 2
