@@ -4,7 +4,7 @@
     from sipnpuff_badge import SipNPuff
 
     i2c = I2C(0, scl=Pin(5), sda=Pin(4), freq=100_000, timeout=50_000)   # timeout in us: the Pico clock-stretches
-    snp = SipNPuff(i2c)                                                  # 0x42; scan first with everything attached
+    snp = SipNPuff(i2c)            # searches 0x64-0x67, then 0x42; or SipNPuff(i2c, 0x42) for one address
     while True:
         r = snp.poll()                 # call at 50-100 Hz
         if r is None:                  # absent, dead, or frozen: use the badge's own buttons
@@ -21,13 +21,20 @@ Report (8 bytes, see source/i2c_target_protocol.py in the SipNPuff repo):
 A poll that raises OSError (NACK, timeout, bus stuck) returns None and counts an error; a counter that
 does not change for ``stale_polls`` polls also returns None (the Pico is frozen). ``alive`` says which.
 The Sip-N-Puff may be unpowered on the bus: keep the I2C timeout short and never block on it.
+
+Addresses: with no address given, the driver looks at the standard block 0x64-0x67 (Open Input
+Electronic Signaling Standards, standards/I2C-ADDRESSES.md) and then at 0x42, where today's cap
+answers. It only reads those five addresses (never a bus scan), and only while no device is
+answering; the read that finds the device is that poll's report, so no press is lost. ``addr``
+says where it was found.
 """
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 
 class SipNPuff:
-    ADDR = 0x42
+    ADDR = 0x42                                 # report version 1, as the cap ships today
+    ADDRS = (0x64, 0x65, 0x66, 0x67, 0x42)      # searched in this order when no address is given
     VERSION = 1
     LEN = 8
 
@@ -38,9 +45,11 @@ class SipNPuff:
     # optional commands (writeto)
     CMD_RECENTER, CMD_REZERO, CMD_CLEAR = b"R", b"Z", b"C"
 
-    def __init__(self, i2c, addr=ADDR, stale_polls=25):
+    def __init__(self, i2c, addr=None, stale_polls=25, addrs=ADDRS):
         self.i2c = i2c
-        self.addr = addr
+        self.search = addr is None              # look through ``addrs`` while no device answers
+        self.addrs = tuple(addrs)
+        self.addr = self.addrs[0] if addr is None else addr
         self.stale_polls = stale_polls
         self.buf = bytearray(self.LEN)
         self.alive = False          # last poll answered with a moving counter
@@ -53,17 +62,31 @@ class SipNPuff:
     def poll(self):
         """Read one report. Returns a dict, or None if the device is absent / dead / frozen."""
         self.polls += 1
-        try:
-            self.i2c.readfrom_into(self.addr, self.buf)
-        except OSError:
-            self.errors += 1
-            self.alive = False
-            self._last_counter = None
-            return None
+        order = (self.addr,)
+        if self.search and not self.alive:      # last address first, then the rest of the list
+            order += tuple(a for a in self.addrs if a != self.addr)
         b = self.buf
-        if (b[0] >> 4) != self.VERSION:
-            self.bad += 1
+        found = foreign = False
+        for a in order:
+            try:
+                self.i2c.readfrom_into(a, b)
+            except OSError:
+                continue
+            if (b[0] >> 4) == self.VERSION:
+                if a != self.addr:              # another device: its counter is unrelated
+                    self.addr = a
+                    self._last_counter = None
+                    self.frozen = 0
+                found = True
+                break
+            foreign = True
+        if not found:
             self.alive = False
+            if foreign:
+                self.bad += 1
+            else:
+                self.errors += 1
+                self._last_counter = None
             return None
         counter = b[0] & 0x0F
         if counter == self._last_counter:

@@ -34,7 +34,7 @@ Pico's own sensor bus and pin 6 (3V3) stays open (source: `wiring_i2c_target_bad
 
 * 3.3 V logic on both sides. **Pull-ups on the badge only** — do not add any here. The
   head-to-badge cable is long for I2C, so stay at **100 kHz**.
-* **Address 0x42** by default. The badge's clock chip shares the bus: scan with everything
+* **Address 0x42** by default. The badge driver also finds the cap at 0x64–0x67, the standard block (set `i2c_target_address` to one of them); it reads only those five addresses. The badge's clock chip shares the bus: scan with everything
   attached before fixing the address (`i2c_target_address` in `config.txt`).
 * The Pico **clock-stretches** while it builds the reply (up to one firmware loop tick,
   ~5–15 ms with an IMU attached). The badge's I2C must tolerate that — `machine.I2C(...,
@@ -107,7 +107,7 @@ from machine import I2C, Pin
 from sipnpuff_badge import SipNPuff          # host/micropython/sipnpuff_badge.py, one file
 
 i2c = I2C(0, scl=Pin(5), sda=Pin(4), freq=100_000, timeout=50_000)
-snp = SipNPuff(i2c)                          # addr 0x42, stale_polls 25
+snp = SipNPuff(i2c)                          # searches 0x64-0x67, then 0x42; stale_polls 25
 r = snp.poll()                               # dict, or None when absent / frozen -> badge buttons
 if r and r["pressed"] & SipNPuff.PUFF: ...
 x, y = r["x"], r["y"]                        # scale to the screen

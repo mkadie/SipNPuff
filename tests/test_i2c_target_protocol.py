@@ -172,3 +172,63 @@ def test_badge_driver_commands_reach_the_pico():
     assert snp.recenter() and snp.clear() and snp.rezero_pressure()
     assert r.pop_commands() == [P.CMD_RECENTER, P.CMD_CLEAR, P.CMD_REZERO] and r.pressed == 0
     assert not SipNPuff(FakeI2C(None)).recenter()
+
+
+class BusAt:
+    """A fake bus with the TargetReport answering at one address (or a foreign chip elsewhere)."""
+    def __init__(self, report, at, foreign_at=()):
+        self.report, self.at, self.foreign_at, self.reads = report, at, set(foreign_at), []
+
+    def readfrom_into(self, addr, buf):
+        self.reads.append(addr)
+        if addr in self.foreign_at:
+            buf[:] = b"\x7f" * len(buf)
+            return
+        if addr != self.at:
+            raise OSError(5, "ENXIO")
+        data = self.report.on_read()
+        buf[:] = data[:len(buf)]
+        self.report.on_read_done(len(buf))
+
+    def writeto(self, addr, data):
+        if addr != self.at:
+            raise OSError(5, "ENXIO")
+        self.report.on_write(bytes(data))
+
+
+def test_badge_driver_finds_the_cap_in_the_standard_block_first():
+    r = P.TargetReport(); r.note_event("sip")
+    bus = BusAt(r, 0x66)
+    snp = SipNPuff(bus)
+    d = snp.poll()                                       # the finding read is the report: no press lost
+    assert d is not None and d["pressed"] & SipNPuff.SIP and snp.addr == 0x66
+    assert bus.reads == [0x64, 0x65, 0x66]               # only the listed addresses, in order
+    bus.reads.clear(); snp.poll()
+    assert bus.reads == [0x66]                           # once found, one read per poll
+    assert snp.recenter() and r.pop_commands() == [P.CMD_RECENTER]
+
+
+def test_badge_driver_falls_back_to_0x42_and_skips_foreign_chips():
+    r = P.TargetReport()
+    bus = BusAt(r, 0x42, foreign_at=(0x64, 0x67))        # e.g. an MCP9600 at 0x64 / 0x67
+    snp = SipNPuff(bus)
+    assert snp.poll() is not None and snp.addr == 0x42
+    assert bus.reads == [0x64, 0x65, 0x66, 0x67, 0x42]
+
+
+def test_badge_driver_searches_again_after_losing_the_device():
+    r = P.TargetReport()
+    bus = BusAt(r, 0x42)
+    snp = SipNPuff(bus)
+    assert snp.poll() is not None and snp.addr == 0x42
+    bus.at = 0x65                                        # replugged at a block address
+    assert snp.poll() is None and not snp.alive          # one failed read at the old address
+    assert snp.poll() is not None and snp.addr == 0x65
+
+
+def test_badge_driver_with_a_fixed_address_never_searches():
+    r = P.TargetReport()
+    bus = BusAt(r, 0x64)
+    snp = SipNPuff(bus, 0x42)
+    assert snp.poll() is None and snp.poll() is None
+    assert bus.reads == [0x42, 0x42] and snp.errors == 2
