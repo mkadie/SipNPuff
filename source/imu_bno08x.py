@@ -100,6 +100,40 @@ def _resolve_axis(spec):
     return idx, sign
 
 
+_EULER_NAMES = ("yaw", "pitch", "roll")
+
+
+def _resolve_euler_axis(spec):
+    """Parse 'yaw', '-yaw', 'pitch', 'roll' etc. into (name, sign).
+    Names are the fused orientation angles (vs ``_resolve_axis`` which
+    parses raw gyro x/y/z). Bare name defaults to positive sign.
+    (Same rules as the mouse-mode keys on the rubber_chicken branch.)
+    """
+    s = str(spec).strip().lower()
+    sign = 1.0
+    if s.startswith("-"):
+        sign = -1.0
+        s = s[1:]
+    elif s.startswith("+"):
+        s = s[1:]
+    if s not in _EULER_NAMES:
+        raise ValueError(
+            "bad fusion axis '{}', expect one of yaw/pitch/roll "
+            "(with optional +/-)".format(spec))
+    return s, sign
+
+
+def _safe_euler_axis(spec, default):
+    """``_resolve_euler_axis`` that falls back to ``default`` on a bad
+    value, so a config typo cannot stop the device booting."""
+    if spec:
+        try:
+            return _resolve_euler_axis(spec)
+        except ValueError as e:
+            print("Pointing: {}; using '{}'".format(e, default))
+    return _resolve_euler_axis(default)
+
+
 class Pointing:
     """Quaternion + gyro → cursor-deltas helper.
 
@@ -141,13 +175,20 @@ class Pointing:
         stillness_recenter_s: re-zero the absolute pose when the
             filtered rate magnitude has been below deadband for at
             least this many seconds. 0 (default) disables.
+        abs_x_axis / abs_y_axis: which fused angle (relative to the
+            zero pose) the absolute outputs carry, e.g. '-yaw' or
+            '-roll' (config ``imu_fusion_x_axis`` / ``_y_axis``).
+            Defaults yaw / pitch. A hat-mounted sensor can read a nod
+            as roll, and its turn with the opposite sign; pick them so
+            turning right gives +x and nodding down gives +y.
     """
 
     def __init__(self, gain=400.0, deadband_dps=1.5,
                  alpha=0.4, accel_expo=1.0,
                  max_per_tick=60.0,
                  yaw_axis="-z", pitch_axis="-x",
-                 stillness_recenter_s=0.0):
+                 stillness_recenter_s=0.0,
+                 abs_x_axis="yaw", abs_y_axis="pitch"):
         self._gain = float(gain)
         self._deadband_dps = float(deadband_dps)
         self._alpha = max(0.001, min(1.0, float(alpha)))
@@ -156,20 +197,30 @@ class Pointing:
         self._yaw_idx,   self._yaw_sign   = _resolve_axis(yaw_axis)
         self._pitch_idx, self._pitch_sign = _resolve_axis(pitch_axis)
         self._stillness_s = float(stillness_recenter_s)
+        self._ax_name, self._ax_sign = _safe_euler_axis(abs_x_axis, "yaw")
+        self._ay_name, self._ay_sign = _safe_euler_axis(abs_y_axis, "pitch")
 
         self._last_t = None
         self._zero_yaw = None
         self._zero_pitch = None
+        self._zero_roll = 0.0
         self._fyaw_dps = 0.0
         self._fpitch_dps = 0.0
         self._dx_carry = 0.0
         self._dy_carry = 0.0
         self._still_since = None
 
-    def recenter(self, yaw, pitch):
+    def recenter(self, yaw, pitch, roll=0.0):
         """Mark current absolute orientation as the new zero pose."""
         self._zero_yaw = yaw
         self._zero_pitch = pitch
+        self._zero_roll = roll
+
+    @property
+    def abs_axis_map(self):
+        """'x=-yaw y=-roll' style summary of the absolute outputs, for the boot log."""
+        return "x={}{} y={}{}".format("-" if self._ax_sign < 0 else "", self._ax_name,
+                                      "-" if self._ay_sign < 0 else "", self._ay_name)
 
     def recenter_next(self):
         """Re-zero on the next ``update()`` -- for callers that do not
@@ -240,9 +291,9 @@ class Pointing:
         if rdy_int < -cap: rdy_int = -cap
 
         # Absolute orientation from quaternion.
-        yaw, pitch, _roll = _quat_to_euler(*quat)
+        yaw, pitch, roll = _quat_to_euler(*quat)
         if self._zero_yaw is None:
-            self.recenter(yaw, pitch)
+            self.recenter(yaw, pitch, roll)
 
         # Optional auto-recenter after sustained stillness.
         if self._stillness_s > 0.0:
@@ -250,15 +301,18 @@ class Pointing:
                 if self._still_since is None:
                     self._still_since = now
                 elif (now - self._still_since) >= self._stillness_s:
-                    self.recenter(yaw, pitch)
+                    self.recenter(yaw, pitch, roll)
                     self._still_since = now  # arm next interval
             else:
                 self._still_since = None
 
-        abs_yaw = _wrap_pi(yaw - self._zero_yaw)
-        abs_pitch = pitch - self._zero_pitch
+        rel = {"yaw": _wrap_pi(yaw - self._zero_yaw),
+               "pitch": pitch - self._zero_pitch,
+               "roll": _wrap_pi(roll - self._zero_roll)}
+        abs_x = math.degrees(rel[self._ax_name]) * self._ax_sign
+        abs_y = math.degrees(rel[self._ay_name]) * self._ay_sign
 
-        return rdx_int, rdy_int, math.degrees(abs_yaw), math.degrees(abs_pitch)
+        return rdx_int, rdy_int, abs_x, abs_y
 
 
 class BNO08xSensor:

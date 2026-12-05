@@ -82,9 +82,13 @@ to its own buttons; an unpowered device simply NACKs.
 **X / Y.** Normalised so the badge stays ignorant of screen size: the game scales them.
 
 * `i2c_target_xy_mode = absolute` (default): X = yaw, Y = pitch of the head relative to the
-  zero pose, with ±`i2c_target_xy_range_deg` (30°) mapping to ±32767, clamped. Turning right
-  gives +X; the pitch sign follows `imu_pitch_axis`, as in mouse mode (nodding down = +Y
-  with the default axes). Flag bit 0 is set when the IMU delivered a sample this tick.
+  zero pose, with ±`i2c_target_xy_range_deg` (30°) mapping to ±32767, clamped. Which fused
+  angle feeds each axis, and its sign, comes from `imu_fusion_x_axis` / `imu_fusion_y_axis`
+  (`yaw` / `pitch` / `roll`, optional `-`; defaults `yaw` / `pitch`). Set them so **turning
+  right gives +X and nodding down gives +Y** (OIR: RIGHT = +X, DOWN = +Y). The hat-mounted
+  cap needs `-yaw` / `-roll`: with the defaults, both directions were reversed and a nod
+  barely moved Y (bench, 2026-12-04). The boot log prints `Pointing: absolute x=… y=…`.
+  Flag bit 0 is set when the IMU delivered a sample this tick.
 * `i2c_target_xy_mode = relative`: X / Y are the mouse-style dx / dy accumulated since the
   badge's last read (deadband, acceleration curve and clamp from the `Pointing` helper
   already applied), cleared when the read completes; flag bit 2 is set.

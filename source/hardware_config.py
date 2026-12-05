@@ -413,6 +413,9 @@ _USER_OVERRIDABLE = (
     "imu_pointing_alpha", "imu_pointing_accel_expo",
     "imu_pointing_max_per_tick", "imu_pointing_stillness_recenter_s",
     "imu_yaw_axis", "imu_pitch_axis",
+    # Which fused angle the absolute pose (I2C target X / Y) carries:
+    # yaw / pitch / roll with an optional sign, e.g. -yaw, -roll.
+    "imu_fusion_x_axis", "imu_fusion_y_axis",
     # Heartbeat rate of the live serial-stream line.
     "heartbeat_period_s",
     # Output mode: "encoder" (default, drives wired encoder + buttons)

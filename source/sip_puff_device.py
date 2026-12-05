@@ -86,7 +86,10 @@ class SipPuffDevice:
             pitch_axis=str(self._config.get("imu_pitch_axis", "-x")),
             stillness_recenter_s=float(self._config.get(
                 "imu_pointing_stillness_recenter_s", 0.0)),
+            abs_x_axis=str(self._config.get("imu_fusion_x_axis", "yaw")),
+            abs_y_axis=str(self._config.get("imu_fusion_y_axis", "pitch")),
         )
+        print("Pointing: absolute {}".format(self._pointing.abs_axis_map))
 
         # Display claims SPI1 + GP10–16 for the LCD variant, or the
         # shared I2C bus for the OLED variant. Disabled entirely
