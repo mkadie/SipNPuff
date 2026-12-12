@@ -1,3 +1,5 @@
+> **Unreviewed ADHD slop / Brain Dump post AI assistant pass**
+
 # T-Rex Sip-N-Puff — Linux Software Development Notes
 
 ## Project Overview

@@ -1,3 +1,5 @@
+> **Unreviewed ADHD slop / Brain Dump post AI assistant pass**
+
 # SipNPuff Firmware Notes
 
 **Date of last update:** 2026-05-18

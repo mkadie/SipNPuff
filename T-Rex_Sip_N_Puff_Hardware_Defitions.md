@@ -1,3 +1,5 @@
+> **Unreviewed ADHD slop / Brain Dump post AI assistant pass**
+
 Got it—less talk, more traces. Since you're using the **Raspberry Pi Pico** layout and want to keep your **SPI interfaces** wide open while maintaining a specific pin order for the encoder, we’ll move the logic to the "bottom" end of the Pico’s GPIO bank.
 
 This configuration uses **GP26** (the lowest ADC) for the chicken-bellows sensor and groups your encoder outputs together starting at **GP18**, leaving **GP0–GP7 (SPI0)** and **GP8–GP11 (SPI1)** completely untouched for your other hardware needs.

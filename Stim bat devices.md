@@ -1,3 +1,5 @@
+> **Unreviewed ADHD slop / Brain Dump post AI assistant pass**
+
 Stim bat devices
 
 Modular button tops based on the soccer ball model

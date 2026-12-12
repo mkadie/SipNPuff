@@ -1,3 +1,5 @@
+> **Unreviewed ADHD slop / Brain Dump post AI assistant pass**
+
 # Project Documentation: The Sip-and-Puff "Rubber Chicken" Edition
 
 ## 1. Project Vision & Mission
