@@ -906,7 +906,7 @@ The following choices made in the current design do not close off the certificat
 
 #### Project Author's Prior FDA Experience
 
-The lead designer of this project has prior hands-on involvement in the design and manufacture of an FDA-certified medical device (certification since expired) — a lithium battery system for power wheelchairs, developed in conjunction with an established power wheelchair manufacturer. That collaboration provided direct exposure to FDA quality system requirements (21 CFR Part 820), design controls, risk management processes, and the realities of regulated manufacturing. The certification pathway described in this section is informed by that experience — the kinds of hardware decisions that preserve or foreclose a future certification path are familiar territory. If the project generates sufficient community interest, a certified variant is a realistic rather than purely aspirational goal.
+The lead designer of this project has prior hands-on involvement in the design and manufacture of an FDA-cleared medical device — a lithium battery system for power wheelchairs, developed in conjunction with an established power wheelchair manufacturer. That collaboration provided direct exposure to FDA quality system requirements (21 CFR Part 820), design controls, risk management processes, and the realities of regulated manufacturing. The certification pathway described in this section is informed by that experience — the kinds of hardware decisions that preserve or foreclose a future certification path are familiar territory. If the project generates sufficient community interest, a certified variant is a realistic rather than purely aspirational goal.
 
 ---
 
