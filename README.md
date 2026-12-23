@@ -1,5 +1,11 @@
 # Sip and Puff Rubber Chicken Edition
 
+## Licensing
+
+The hardware and the firmware are both open source, under the MIT licence ([hardware](LICENSE-HARDWARE.txt),
+[firmware](LICENSE)). You can build it, change it and sell it if you keep the copyright notice.
+[NOTICE.md](NOTICE.md) lists each file type and the third-party parts, which keep their own licences.
+
 
 ## Project Overview
 
