@@ -4,7 +4,7 @@ The hardware and the firmware are both open source, under the MIT licence.
 
 | Part | Folders and file types | Licence |
 |---|---|---|
-| Hardware | `SipNPuff.sch`, `SipNPuff.brd`, `SipNPuff.step`, `3d/`, the schematic PDFs (`SipNPuff v10.pdf`, `T-Rex_Sip_N_Puff_Schematic.pdf`) and the hardware notes (`.md`, `.docx`) in the main folder | [MIT](LICENSE-HARDWARE.txt) |
+| Hardware | `SipNPuff.sch`, `SipNPuff.brd`, `SipNPuff.step`, `3d/`, `souvenir_mouthpieces/`, the schematic PDFs (`SipNPuff v10.pdf`, `T-Rex_Sip_N_Puff_Schematic.pdf`) and the hardware notes (`.md`, `.docx`) in the main folder | [MIT](LICENSE-HARDWARE.txt) |
 | Firmware and everything else | `source/`, `photos/` and all other files | [MIT](LICENSE) |
 
 The MIT text says "Software". For the hardware, read that as the design files: you may use, copy, change and sell them,

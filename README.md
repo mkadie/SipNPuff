@@ -309,6 +309,15 @@ The system operates as a reliable, functional sip and puff interface with the fo
 
 ## Demonstration System (Rubber Chicken Concept)
 
+**The game:** [TRuCC, the T-Rex Rubber Chicken Challenge](https://github.com/mkadie/TRuCC) *(private for now)*. Players squeeze a rubber
+chicken, read by this board, to find their way through a talker's menus.
+
+**Next, for discussion in mid-January 2027:** [chickens at Challenger, and maybe "Kiss a Pig"](docs/discussion/2027-01-chickens-and-pigs.md).
+
+[![A chicken and a pig mouthpiece](souvenir_mouthpieces/souvenir.png)](souvenir_mouthpieces/README.md)
+
+*[Souvenir mouthpieces](souvenir_mouthpieces/README.md): one person each, to take home. A test design, not yet printed.*
+
 ### Purpose
 - **Engagement Tool**: Make accessibility technology approachable and fun
 - **Educational Aid**: Demonstrate principles of sip and puff technology
@@ -353,6 +362,15 @@ The system operates as a reliable, functional sip and puff interface with the fo
 - **Contribution Guidelines**: Clear development standards
 - **Version Control**: Stable releases and development branches
 - **Integration Tools**: Compatibility with maker ecosystem
+
+## Studies
+
+Studies that use the Sip-N-Puff are proposed, listed and reported in
+[Assistive_Device_Studies](https://github.com/mkadie/Assistive_Device_Studies):
+
+* [Squeeze First](https://github.com/mkadie/Assistive_Device_Studies/blob/main/studies/squeeze-first/README.md): half a minute of squeezing a rubber chicken, to set a device up faster
+* [Breath Library](https://github.com/mkadie/Assistive_Device_Studies/blob/main/studies/breath-library/README.md): how people sip and puff, and what can be done with breath alone
+* [Eye tracking](https://github.com/mkadie/Assistive_Device_Studies/blob/main/studies/eye-tracking/README.md): eyes point, breath clicks
 
 ## Research and Development Applications
 
