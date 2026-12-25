@@ -309,6 +309,15 @@ The system operates as a reliable, functional sip and puff interface with the fo
 
 ## Demonstration System (Rubber Chicken Concept)
 
+**The game:** [TRuCC, the T-Rex Rubber Chicken Challenge](https://github.com/mkadie/TRuCC) *(private for now)*. Players squeeze a rubber
+chicken, read by this board, to find their way through a talker's menus.
+
+**Next, for discussion in mid-January 2027:** [chickens at Challenger, and maybe "Kiss a Pig"](docs/discussion/2027-01-chickens-and-pigs.md).
+
+[![A chicken and a pig mouthpiece](souvenir_mouthpieces/souvenir.png)](souvenir_mouthpieces/README.md)
+
+*[Souvenir mouthpieces](souvenir_mouthpieces/README.md): one person each, to take home. A test design, not yet printed.*
+
 ### Purpose
 - **Engagement Tool**: Make accessibility technology approachable and fun
 - **Educational Aid**: Demonstrate principles of sip and puff technology
