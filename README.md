@@ -354,6 +354,15 @@ The system operates as a reliable, functional sip and puff interface with the fo
 - **Version Control**: Stable releases and development branches
 - **Integration Tools**: Compatibility with maker ecosystem
 
+## Studies
+
+Studies that use the Sip-N-Puff are proposed, listed and reported in
+[Assistive_Device_Studies](https://github.com/mkadie/Assistive_Device_Studies):
+
+* [Squeeze First](https://github.com/mkadie/Assistive_Device_Studies/blob/main/studies/squeeze-first/README.md): half a minute of squeezing a rubber chicken, to set a device up faster
+* [Breath Library](https://github.com/mkadie/Assistive_Device_Studies/blob/main/studies/breath-library/README.md): how people sip and puff, and what can be done with breath alone
+* [Eye tracking](https://github.com/mkadie/Assistive_Device_Studies/blob/main/studies/eye-tracking/README.md): eyes point, breath clicks
+
 ## Research and Development Applications
 
 ### Academic Potential
